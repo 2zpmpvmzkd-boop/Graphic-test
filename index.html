@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Koderator · Three.js Motion Test</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f5f5;color:#122b32;font-family:system-ui,-apple-system,sans-serif;min-height:100dvh;display:grid;place-items:center;padding:16px}.shell{width:min(100%,1000px)}header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 12px}h1{font-size:15px;margin:0;letter-spacing:.1em}small{color:#637575;font-size:12px}.stage{position:relative;aspect-ratio:16/9;background:#fff;border-radius:18px;overflow:hidden;box-shadow:0 10px 45px #203d4010;border:1px solid #dce7e7}.stage canvas{display:block;width:100%;height:100%;touch-action:none}.caption{position:absolute;left:5%;bottom:7%;pointer-events:none;line-height:1.2}.caption b{display:block;font-size:clamp(12px,2.4vw,25px);letter-spacing:-.04em}.caption span{display:block;color:#588080;font-size:clamp(8px,1.2vw,12px);letter-spacing:.12em;margin-top:5px}.status{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:#527373;font-size:14px}.status[hidden]{display:none}.controls{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:12px}button{font:inherit;font-size:13px;font-weight:600;border:1px solid #cbdada;background:#fff;color:#163e41;padding:10px 14px;border-radius:9px;cursor:pointer}button:disabled{opacity:.4;cursor:default}button:active{background:#d9f5ee}button:focus-visible{outline:2px solid #008a82;outline-offset:2px}#fps{margin-left:auto;font-size:12px;font-variant-numeric:tabular-nums;color:#426566}footer{font-size:12px;color:#637575;margin-top:10px}.stage:fullscreen{width:100%;height:100%;border:0;border-radius:0;aspect-ratio:auto} @media(max-height:450px) and (orientation:landscape){body{padding:8px}.shell{width:min(100%,calc((100dvh - 95px)*1.7778))}header,footer{display:none}.controls{margin-top:6px}button{padding:5px 10px}}
+</style>
+</head>
+<body>
+<main class="shell">
+<header><h1>KODERATOR / MOTION LAB</h1><small>Three.js · Test 01</small></header>
+<div class="stage" id="stage">
+<div class="status" id="status">Loading Three.js… Internet connection required for first load.</div>
+<div class="caption"><b>Ideas in motion.</b><span>6-SECOND LOOP / 01</span></div>
+</div>
+<div class="controls"><button id="play" disabled>Pause</button><button id="restart" disabled>Replay</button><button id="quality" disabled>Quality: Low</button><button id="full" disabled>Fullscreen</button><span id="fps">— FPS</span></div>
+<footer>Real-time WebGL · No video, no external textures, no heavy post-processing. FPS is an estimate of this browser's rendering performance.</footer>
+</main>
+<script type="module">
+const stage=document.querySelector('#stage'), status=document.querySelector('#status');
+const play=document.querySelector('#play'), restart=document.querySelector('#restart'), quality=document.querySelector('#quality'), full=document.querySelector('#full'), fps=document.querySelector('#fps');
+try {
+const T=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js');
+const scene=new T.Scene();scene.background=new T.Color(0xffffff);
+const camera=new T.PerspectiveCamera(36,16/9,.1,100);camera.position.set(0,2.2,8.5);camera.lookAt(0,.05,0);
+const renderer=new T.WebGLRenderer({antialias:true,alpha:false,powerPreference:'default'});
+renderer.setPixelRatio(1);renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
+renderer.domElement.setAttribute('aria-label','Animated teal 3D core surrounded by orbiting geometric objects');stage.prepend(renderer.domElement);
+scene.add(new T.HemisphereLight(0xffffff,0xb6c9ce,2.2));
+const key=new T.DirectionalLight(0xffffff,3);key.position.set(4,7,5);scene.add(key);
+const rim=new T.DirectionalLight(0x8bf4ea,1.7);rim.position.set(-4,2,-4);scene.add(rim);
+const group=new T.Group();scene.add(group);
+const teal=new T.MeshStandardMaterial({color:0x0eb7a6,roughness:.32,metalness:.12,flatShading:true});
+const white=new T.MeshStandardMaterial({color:0xe9f6f4,roughness:.42,metalness:.05});
+const navy=new T.MeshStandardMaterial({color:0x143c49,roughness:.36,metalness:.15});
+const core=new T.Mesh(new T.IcosahedronGeometry(.96,0),teal);group.add(core);
+const wire=new T.LineSegments(new T.EdgesGeometry(new T.IcosahedronGeometry(1.03,0)),new T.LineBasicMaterial({color:0xd3fffa,transparent:true,opacity:.8}));group.add(wire);
+const ringMat=new T.MeshStandardMaterial({color:0x91dcd3,roughness:.65});
+const rings=[];for(let i=0;i<2;i++){const r=new T.Mesh(new T.TorusGeometry(1.65+i*.32,.012,6,64),ringMat);scene.add(r);rings.push(r);}
+const satellites=[];const cubeGeo=new T.BoxGeometry(.34,.34,.34);const octGeo=new T.OctahedronGeometry(.23,0);
+for(let i=0;i<6;i++){const m=new T.Mesh(i%3===0?octGeo:cubeGeo,[white,navy,teal][i%3]);scene.add(m);satellites.push(m);}
+// A simple soft-looking platform shadow, without realtime shadow maps.
+const shadowCanvas=document.createElement('canvas');shadowCanvas.width=128;shadowCanvas.height=128;const ctx=shadowCanvas.getContext('2d');const grad=ctx.createRadialGradient(64,64,0,64,64,64);grad.addColorStop(0,'rgba(20,70,73,0.17)');grad.addColorStop(1,'rgba(20,70,73,0)');ctx.fillStyle=grad;ctx.fillRect(0,0,128,128);const shadow=new T.Mesh(new T.PlaneGeometry(4.8,3.5),new T.MeshBasicMaterial({map:new T.CanvasTexture(shadowCanvas),transparent:true,depthWrite:false}));shadow.rotation.x=-Math.PI/2;shadow.position.y=-1.53;scene.add(shadow);
+let high=false, playing=true, elapsed=0, prev=performance.now(), frames=0, sample=performance.now(), lost=false;
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;renderer.setPixelRatio(high?Math.min(window.devicePixelRatio||1,1.75):1);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
+if(window.ResizeObserver)new ResizeObserver(resize).observe(stage);else window.addEventListener('resize',resize);resize();
+function draw(t){const a=(t%6)/6*Math.PI*2;group.position.y=.12*Math.sin(a);group.rotation.set(.15*Math.sin(a),a,.1*Math.cos(a));core.scale.setScalar(1+.045*Math.sin(a*2));rings[0].rotation.set(Math.PI/2+.3*Math.sin(a),.2,a);rings[1].rotation.set(.38+Math.PI/2,.55*Math.cos(a),-a);satellites.forEach((m,i)=>{const p=a+i*Math.PI/3;const r=1.85+.18*Math.sin(a+i);m.position.set(r*Math.cos(p),.48*Math.sin(p*2+i*.5)+.08,r*Math.sin(p));m.rotation.set(p,p*2,p);});shadow.scale.setScalar(1+.07*Math.sin(a));renderer.render(scene,camera);}
+function frame(now){requestAnimationFrame(frame);if(lost)return;const dt=Math.max(0,(now-prev)/1000);prev=now;if(playing){elapsed=(elapsed+dt)%6;draw(elapsed);frames++;if(now-sample>=1000){fps.textContent=Math.round(frames*1000/(now-sample))+' FPS';frames=0;sample=now;}}else{sample=now;frames=0;}}
+renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true;status.textContent='WebGL context lost. Reload this page to restart.';status.hidden=false;});
+renderer.domElement.addEventListener('webglcontextrestored',()=>{location.reload();});
+play.onclick=()=>{playing=!playing;play.textContent=playing?'Pause':'Play';if(!playing)fps.textContent='Paused';};restart.onclick=()=>{elapsed=0;draw(0);};quality.onclick=()=>{high=!high;quality.textContent='Quality: '+(high?'High':'Low');resize();draw(elapsed);};
+full.onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await stage.requestFullscreen();}catch{status.textContent='Fullscreen unavailable here. Rotate your device to landscape instead.';status.hidden=false;setTimeout(()=>status.hidden=true,2400);}};
+[play,restart,quality].forEach(b=>b.disabled=false);full.disabled=!stage.requestFullscreen;status.hidden=true;draw(0);requestAnimationFrame(frame);
+}catch(error){console.error(error);status.textContent='Unable to start Three.js. Check your internet connection, open this page in Safari or Chrome, and make sure WebGL is available.';}
+</script>
+</body>
+</html>
